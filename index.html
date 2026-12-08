@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>وسيط التحفيظ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#0f5c47;--g2:#e8f4ee;--g3:#0a3d30;--gold:#c8a24a;--b:#e3e9e5;--t:#17261f;--m:#6a7b73;--bg:#f7f6f1}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Tajawal,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--t);line-height:1.7;font-size:16px}
+header{position:sticky;top:0;z-index:5;background:rgba(10,61,48,.94);backdrop-filter:blur(8px);color:#fff;padding:10px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:2px solid var(--gold)}
+header h1{margin:0;font-family:Amiri,serif;font-size:26px;flex:1}
+header h1:before{content:"";display:inline-block;width:12px;height:12px;background:var(--gold);transform:rotate(45deg);margin-left:10px;border-radius:2px}
+nav{gap:2px!important}header a,header button{color:#e9f3ee;background:none;border:0;cursor:pointer;font:inherit;font-size:15px;text-decoration:none;padding:6px 12px;border-radius:999px;transition:.2s}
+header a:hover,header button:hover{background:rgba(255,255,255,.14);color:#fff}
+main{max-width:940px;margin:26px auto;padding:0 16px}
+.hero{background:radial-gradient(circle at 85% 20%,rgba(200,162,74,.28),transparent 45%),linear-gradient(135deg,#0a3d30,#14775c);color:#fff;border-radius:22px;padding:42px 30px;margin-bottom:18px;box-shadow:0 18px 40px -18px rgba(10,61,48,.6);position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;left:-40px;bottom:-60px;width:220px;height:220px;border:2px solid rgba(200,162,74,.35);transform:rotate(45deg);border-radius:18px}
+.hero h2{font-family:Amiri,serif;font-size:34px;margin:0 0 10px;color:#fff}.hero p{max-width:520px;margin:0 0 20px;color:#d7ebe2;font-size:18px}
+.hero .s{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}.hero .p{background:var(--gold);color:#2a210a;box-shadow:none}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:14px}
+.feat .card{margin:0}.feat b{color:var(--g)}
+.card{background:#fff;border:1px solid var(--b);border-radius:16px;padding:18px 20px;margin-bottom:14px;box-shadow:0 2px 10px rgba(20,60,45,.05);transition:.2s}
+.card:hover{box-shadow:0 10px 26px rgba(20,60,45,.1)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grow{flex:1}
+h2{margin:6px 0 14px;font-size:24px;font-weight:800;color:var(--g3)}h3{margin:0 0 6px;font-size:18px;font-weight:700}
+label{display:block;margin:10px 0 4px;font-size:14px;color:var(--m);font-weight:500}
+input,select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--b);border-radius:10px;font:inherit;background:#fcfdfc}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--g);box-shadow:0 0 0 3px rgba(15,92,71,.15)}
+button.p{background:var(--g);color:#fff;border:0;padding:10px 22px;border-radius:999px;cursor:pointer;font:inherit;font-weight:700;box-shadow:0 6px 14px -6px rgba(15,92,71,.7)}
+button.p:hover{background:var(--g3)}
+button.s{background:#fff;color:var(--g);border:1.5px solid var(--b);padding:8px 18px;border-radius:999px;cursor:pointer;font:inherit;font-weight:500}button.s:hover{border-color:var(--g)}
+.tag{display:inline-block;background:var(--g2);color:var(--g);border-radius:999px;padding:1px 12px;font-size:13px;font-weight:700;margin-left:6px}
+.warn{background:#fbf5e4;border-color:#ead9a0}.muted{color:var(--m);font-size:14px}
+.note{font-size:13px;color:var(--m);text-align:center;padding:26px 20px;max-width:640px;margin:auto}
+a{color:var(--g)}
+</style></head><body>
+<header><h1>وسيط التحفيظ</h1><nav id="nav" class="row"></nav></header>
+<main id="app"></main>
+<div class="note">لا مدفوعات في هذا الموقع. أي رسوم تتم بين المحفظ والطالب خارجه.</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const sb=supabase.createClient(window.CFG.url,window.CFG.key);
+let D={profiles:[],requests:[],circles:[],links:[],members:[],log:[],priv:[]},me=null,P=null;
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const U=id=>D.profiles.find(u=>u.id==id)||{name:'؟'};
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'#';
+async function refresh(){
+ const s=(await sb.auth.getSession()).data.session;me=s?s.user.id:null;
+ const q=t=>sb.from(t).select('*').then(r=>r.data||[]);
+ const [profiles,requests,circles,links,members,log,priv]=await Promise.all(['profiles','requests','circles','circle_links','circle_members','log','profile_private'].map(q));
+ D={profiles,requests,circles,links,members,log,priv};P=me?D.profiles.find(p=>p.id==me)||null:null;}
+const cur=()=>P;
+function go(p){location.hash='#'+p;render()}
+function nav(){const u=cur();$('#nav').innerHTML='<a href="#home">الرئيسية</a><a href="#teachers">المحفظون</a><a href="#circles">الحلقات</a><a href="#quran">القرآن</a>'+(u?`<a href="#mine">حسابي</a>${u.role=='admin'?'<a href="#admin">الإدارة</a>':''}<button onclick="logout()">خروج (${esc(u.name)})</button>`:'<a href="#login">دخول</a><a href="#signup">تسجيل</a>')}
+const T={pending:'جديد',ok:'مقبول',no:'مرفوض'};
+const V={
+home(){return `<div class="hero"><h2>بسم الله الرحمن الرحيم</h2><p>وسيط يجمع المحفظ المتقن بالطالب الجاد. ابحث عن محفظ، أو انضم إلى حلقة، وتابع حفظك ومراجعتك خطوة بخطوة.</p><div class="row"><button class="p" onclick="go('teachers')">ابحث عن محفظ</button><button class="s" onclick="go('circles')">الحلقات</button><button class="s" onclick="go('signup')">أنشئ حساباً</button></div></div>
+<div class="feat"><div class="card"><b>محفظون موثقون</b><br><span class="muted">يراجع المشرف كل محفظ قبل ظهوره.</span></div><div class="card"><b>دروس فردية وحلقات</b><br><span class="muted">اختر ما يناسبك، والجلسة عبر رابط يضعه المحفظ.</span></div><div class="card"><b>متابعة التقدم</b><br><span class="muted">سجل بما حفظت وراجعت مع كل جلسة.</span></div></div>
+<div class="card warn"><b>خصوصية:</b> لا نجمع إلا الاسم والبريد. لا مدفوعات في الموقع، وأي رسوم تُتفق بين المحفظ والطالب خارجه.</div>`},
+login(){return `<div class="card"><h2>دخول</h2><label>البريد</label><input id="e" type="email"><label>كلمة المرور</label><input id="p" type="password"><p><button class="p" onclick="doLogin()">دخول</button></p></div>`},
+signup(){return `<div class="card"><h2>تسجيل حساب</h2><label>نوع الحساب</label><select id="r"><option value="student">طالب</option><option value="teacher">محفظ (يحتاج موافقة المشرف)</option></select><label>الاسم</label><input id="n"><label>البريد</label><input id="e" type="email"><label>كلمة المرور (٨ أحرف فأكثر)</label><input id="p" type="password">
+<label><input type="checkbox" id="a" style="width:auto"> عمري ١٨ سنة أو أكثر (وإلا يسجّل ولي الأمر)</label><p><button class="p" onclick="doSignup()">تسجيل</button></p></div>`},
+teachers(){const l=D.profiles.filter(u=>u.role=='teacher'&&u.approved);const q=window.q||'';return `<h2>المحفظون</h2><div class="card"><input placeholder="بحث بالاسم أو الرواية أو المستوى" value="${esc(q)}" oninput="window.q=this.value;render(true)"></div>`+(l.filter(t=>(t.name+t.riwaya+t.level+t.times).includes(q)).map(t=>`<div class="card"><div class="row"><h3 class="grow">${esc(t.name)}</h3><span class="tag">${esc(t.riwaya)}</span></div><p>${esc(t.bio)}</p><p class="muted">الأوقات: ${esc(t.times)} · المستوى: ${esc(t.level)} · الرسوم: ${esc(t.fee)}</p><button class="p" onclick="reqForm('${t.id}')">طلب درس فردي</button></div>`).join('')||'<div class="card">لا نتائج</div>')},
+circles(){const u=cur();return `<h2>الحلقات</h2>`+(u&&u.role=='teacher'&&u.approved?`<div class="card"><h3>إنشاء حلقة</h3><label>الاسم</label><input id="cn"><label>الموعد</label><input id="cs"><label>الحد الأقصى</label><input id="cm" type="number" value="8"><label>رابط الجلسة (https)</label><input id="cl" placeholder="https://..."><p><button class="p" onclick="addCircle()">إنشاء</button></p></div>`:'')+D.circles.map(c=>{const t=U(c.teacher),j=u&&D.members.some(m=>m.circle_id==c.id&&m.student==u.id),own=u&&u.id==c.teacher,lk=(D.links.find(l=>l.circle_id==c.id)||{}).link;return `<div class="card"><div class="row"><h3 class="grow">${esc(c.name)}</h3><span class="tag">${c.member_count}/${c.max}</span></div><p class="muted">المحفظ: ${esc(t.name)} · ${esc(c.schedule)}</p>${(j||own)&&lk?`<p>رابط الجلسة: <a href="${esc(safeUrl(lk))}" target="_blank" rel="noopener">${esc(lk)}</a></p>`:''}${own?`<p>الطلاب: ${D.members.filter(m=>m.circle_id==c.id).map(m=>esc(U(m.student).name)).join('، ')||'—'}</p>`:''}${u&&u.role=='student'?(j?`<button class="s" onclick="leave(${c.id})">مغادرة</button>`:c.member_count>=c.max?'<span class="muted">مكتملة</span>':`<button class="p" onclick="join(${c.id})">انضمام</button>`):(!u?'<span class="muted">سجّل الدخول للانضمام</span>':'')}</div>`}).join('')},
+mine(){const u=cur();if(!u)return V.login();let h=`<h2>حسابي: ${esc(u.name)} <span class="tag">${{student:'طالب',teacher:'محفظ',admin:'مشرف'}[u.role]}</span></h2>`;
+ if(u.role=='teacher'){h+=u.approved?'':'<div class="card warn">حسابك ينتظر موافقة المشرف، ولن يظهر للطلاب قبلها.</div>';
+  h+=`<div class="card"><h3>ملفي</h3><label>الرواية</label><input id="pr" value="${esc(u.riwaya)}"><label>الأوقات</label><input id="pt" value="${esc(u.times)}"><label>المستوى</label><input id="pl" value="${esc(u.level)}"><label>نبذة</label><textarea id="pb">${esc(u.bio)}</textarea><label>الرسوم (معلومة فقط، الدفع خارج الموقع)</label><input id="pf" value="${esc(u.fee)}"><p><button class="p" onclick="saveProf()">حفظ</button></p></div>`;
+  h+='<h3>الطلبات</h3>'+(D.requests.filter(r=>r.teacher==u.id).map(r=>`<div class="card"><b>${esc(U(r.student).name)}</b>: ${esc(r.msg)} <span class="tag">${T[r.status]}</span> ${r.status=='pending'?`<button class="p" onclick="setReq(${r.id},'ok')">قبول</button> <button class="s" onclick="setReq(${r.id},'no')">رفض</button>`:''}</div>`).join('')||'<div class="card muted">لا طلبات</div>');
+  const ss=[...new Set(D.requests.filter(r=>r.teacher==u.id&&r.status=='ok').map(r=>r.student).concat(D.members.filter(m=>D.circles.some(c=>c.id==m.circle_id&&c.teacher==u.id)).map(m=>m.student)))];
+  h+=`<h3>سجل المتابعة</h3><div class="card"><label>الطالب</label><select id="ls">${ss.map(s=>`<option value="${s}">${esc(U(s).name)}</option>`).join('')}</select><label>ما تم حفظه أو مراجعته</label><textarea id="lt"></textarea><p><button class="p" onclick="addLog()">إضافة</button></p></div>`}
+ if(u.role=='student'){h+='<h3>طلباتي</h3>'+(D.requests.filter(r=>r.student==u.id).map(r=>`<div class="card">إلى ${esc(U(r.teacher).name)}: ${esc(r.msg)} <span class="tag">${T[r.status]}</span></div>`).join('')||'<div class="card muted">لا طلبات</div>')}
+ h+='<h3>سجل الحفظ والمراجعة</h3>'+(D.log.map(l=>`<div class="card"><span class="muted">${esc(l.day)} · ${esc(U(l.student).name)} مع ${esc(U(l.teacher).name)}</span><br>${esc(l.text)}</div>`).join('')||'<div class="card muted">لا سجلات</div>');return h},
+admin(){const u=cur();if(!u||u.role!='admin')return '<div class="card">للمشرف فقط</div>';const p=D.profiles.filter(x=>x.role=='teacher'&&!x.approved);return `<h2>الإدارة</h2><h3>محفظون بانتظار الموافقة</h3>`+(p.map(t=>`<div class="card"><b>${esc(t.name)}</b> (${esc((D.priv.find(v=>v.id==t.id)||{}).email)})<p><button class="p" onclick="appr('${t.id}',1)">موافقة</button> <button class="s" onclick="appr('${t.id}',0)">حذف</button></p></div>`).join('')||'<div class="card muted">لا أحد</div>')},
+quran(){return `<h2>القرآن الكريم</h2><div class="card warn">لا ننسخ نص المصحف بأنفسنا لتجنب أي خطأ. في النسخة النهائية نعرض النص والتلاوة من مصادر موثقة فقط. حتى ذلك الحين:</div><div class="card"><a href="https://quran.com/ar" target="_blank" rel="noopener">quran.com</a> · <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a></div>`}};
+const err=e=>{if(e){alert('تعذّر التنفيذ: '+(e.message||e));return true}};
+async function doLogin(){const r=await sb.auth.signInWithPassword({email:$('#e').value.trim(),password:$('#p').value});if(err(r.error))return;await refresh();go('mine')}
+async function doSignup(){const n=$('#n').value.trim(),e=$('#e').value.trim(),p=$('#p').value;if(!n||!e||p.length<8)return alert('أكمل البيانات (كلمة المرور ٨ أحرف فأكثر)');const r=await sb.auth.signUp({email:e,password:p,options:{data:{name:n,role:$('#r').value,age18:$('#a').checked}}});if(err(r.error))return;if(!r.data.session){alert('تم التسجيل. افتح بريدك واضغط رابط التأكيد ثم سجّل الدخول.');return go('login')}await refresh();go('mine')}
+async function logout(){await sb.auth.signOut();await refresh();go('home')}
+async function reqForm(t){const u=cur();if(!u)return go('login');if(u.role!='student')return alert('للطلاب فقط');const m=prompt('اكتب رسالتك للمحفظ');if(m){if(err((await sb.from('requests').insert({student:u.id,teacher:t,msg:m.slice(0,500)})).error))return;await refresh();go('mine')}}
+async function setReq(i,s){err((await sb.from('requests').update({status:s}).eq('id',i)).error);await refresh();render()}
+async function saveProf(){const r=await sb.from('profiles').update({riwaya:$('#pr').value,times:$('#pt').value,level:$('#pl').value,bio:$('#pb').value,fee:$('#pf').value}).eq('id',cur().id);if(!err(r.error)){await refresh();alert('تم الحفظ')}}
+async function addCircle(){const n=$('#cn').value.trim(),l=$('#cl').value.trim();if(!n)return;if(l&&!/^https:\/\//i.test(l))return alert('الرابط يجب أن يبدأ بـ https://');const r=await sb.from('circles').insert({teacher:cur().id,name:n,schedule:$('#cs').value,max:+$('#cm').value||8}).select().single();if(err(r.error))return;if(l)err((await sb.from('circle_links').insert({circle_id:r.data.id,link:l})).error);await refresh();render()}
+async function join(i){err((await sb.from('circle_members').insert({circle_id:i,student:cur().id})).error);await refresh();render()}
+async function leave(i){err((await sb.from('circle_members').delete().eq('circle_id',i).eq('student',cur().id)).error);await refresh();render()}
+async function addLog(){const t=$('#lt').value.trim(),s=$('#ls').value;if(!t||!s)return;err((await sb.from('log').insert({teacher:cur().id,student:s,text:t.slice(0,1000)})).error);await refresh();render()}
+async function appr(i,ok){err((ok?await sb.from('profiles').update({approved:true}).eq('id',i):await sb.from('profiles').delete().eq('id',i)).error);await refresh();render()}
+function render(keep){nav();const p=(location.hash||'#home').slice(1);const a=$('#app');const f=keep&&document.activeElement&&document.activeElement.tagName=='INPUT'&&document.activeElement.placeholder;a.innerHTML=(V[p]||V.home)();if(f){const i=a.querySelector('input');i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
+window.onhashchange=()=>render();
+refresh().then(render);
+sb.auth.onAuthStateChange(()=>{refresh().then(render)});
+</script></body></html>
